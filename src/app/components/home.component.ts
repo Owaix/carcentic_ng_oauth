@@ -1,0 +1,72 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { AuthService } from '@auth0/auth0-angular';
+import { CommonModule } from '@angular/common';
+import { LoginButtonComponent } from './login-button.component';
+import { LogoutButtonComponent } from './logout-button.component';
+import { ProfileComponent } from './profile.component';
+
+@Component({
+  selector: 'app-home',
+  standalone: true,
+  imports: [CommonModule, LoginButtonComponent, LogoutButtonComponent, ProfileComponent],
+  template: `
+    <!-- Loading State -->
+    @if (auth?.isLoading$ | async) {
+      <div class="loading-state">
+        <div class="loading-text">Loading...</div>
+      </div>
+    }
+
+    <!-- Error State -->
+    @if (auth?.error$ | async; as error) {
+      <div class="error-state">
+        <div class="error-title">Oops!</div>
+        <div class="error-message">Something went wrong</div>
+        <div class="error-sub-message">{{ error.message }}</div>
+      </div>
+    }
+
+    <!-- Main Content -->
+    @if (!(auth?.isLoading$ | async) && !(auth?.error$ | async)) {
+      <div class="main-card-wrapper">
+        <img 
+          src="https://cdn.auth0.com/quantum-assets/dist/latest/logos/auth0/auth0-lockup-en-ondark.png" 
+          alt="Auth0 Logo" 
+          class="auth0-logo"
+        />
+        <h1 class="main-title">Welcome to Sample0</h1>
+        
+        <!-- Authenticated State -->
+        @if (auth?.isAuthenticated$ | async) {
+          <div class="logged-in-section">
+            <div class="logged-in-message">✅ Successfully authenticated!</div>
+            <h2 class="profile-section-title">Your Profile</h2>
+            <div class="profile-card">
+              <app-profile />
+            </div>
+            <app-logout-button />
+          </div>
+        } @else {
+          <!-- Unauthenticated State -->
+          <div class="action-card">
+            <p class="action-text">Get started by signing in to your account</p>
+            <app-login-button />
+          </div>
+        }
+      </div>
+    }
+  `,
+  styles: []
+})
+export class HomeComponent implements OnInit {
+  protected auth = inject(AuthService, { optional: true });
+
+  ngOnInit(): void {
+    // Debug: Log authentication state changes
+    if (this.auth) {
+      this.auth.isAuthenticated$.subscribe(isAuthenticated => {
+        console.log('Auth state changed:', isAuthenticated);
+      });
+    }
+  }
+}
